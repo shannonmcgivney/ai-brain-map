@@ -1,0 +1,7 @@
+{
+  "name": "ai-brain-map",
+  "version": "1.0.0",
+  "description": "Draws every Claude skill, session and scheduled routine on your computer as a 3D constellation in your brand colors, grouped by area of work, with search and one-click copy to run or reopen anything.",
+  "author": { "name": "McGivney Media", "email": "shannon@mcgivneymedia.com" },
+  "keywords": ["claude-skills", "visualization", "agents", "dashboard", "productivity", "branding", "claude-code"]
+}

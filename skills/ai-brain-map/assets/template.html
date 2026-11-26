@@ -1,0 +1,204 @@
+<title>__TITLE__</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=__FONTS__&display=swap">
+<style>
+/* Layout: full-bleed 3D graph, a find panel on the left, a detail card on the right (a bottom sheet on phones). Colors come from brand.json. */
+:root {
+__TOKENS__
+  --display: "__HEAD__", "Segoe UI", system-ui, sans-serif;
+  --body: "__BODY__", system-ui, -apple-system, sans-serif;
+  --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+}
+html, body { height: 100%; }
+body { background: var(--bg); color: var(--fg); font-family: var(--body); overflow: hidden; }
+#graph { position: fixed; inset: 0; }
+.panel { position: fixed; background: var(--panel); border: 1px solid var(--line); border-radius: 14px; backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
+#find { top: calc(16px + env(safe-area-inset-top, 0px)); left: max(16px, env(safe-area-inset-left, 0px)); width: 300px; max-height: calc(100% - 32px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)); display: flex; flex-direction: column; gap: 12px; padding: 16px; box-sizing: border-box; }
+.brand { display: flex; align-items: center; gap: 10px; }
+.brand img { width: 34px; height: 34px; object-fit: contain; }
+h1 { font-family: var(--display); font-weight: 700; font-size: 20px; margin: 0; }
+h1 span { background: var(--gradient); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.sub { color: var(--muted); font-size: 12.5px; margin: 2px 0 0; }
+.stats { display: flex; gap: 14px; font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; flex-wrap: wrap; }
+.stats b { color: var(--fg); font-weight: 600; }
+#q { width: 100%; box-sizing: border-box; background: var(--field); border: 1px solid var(--line); color: var(--fg); border-radius: 9px; padding: 9px 11px; font: 14px var(--body); }
+#q:focus { outline: 2px solid var(--focus); outline-offset: 1px; }
+.types { display: flex; gap: 6px; flex-wrap: wrap; }
+.chip { font: 500 12px var(--body); color: var(--fg); background: var(--field); border: 1px solid var(--line); border-radius: 999px; padding: 4px 10px; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; }
+.chip[aria-pressed="false"] { opacity: 0.4; }
+.chip:focus-visible, .row:focus-visible, button:focus-visible, a:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
+.dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; flex: none; }
+.label { font: 600 10.5px var(--body); letter-spacing: 0.09em; text-transform: uppercase; color: var(--muted); margin: 0; }
+#list { overflow-y: auto; min-height: 0; display: flex; flex-direction: column; gap: 2px; }
+.row { display: flex; align-items: center; gap: 9px; padding: 6px 8px; border-radius: 8px; cursor: pointer; font-size: 13px; background: none; border: 0; color: var(--fg); text-align: left; width: 100%; }
+.row:hover { background: var(--field); }
+.row .n { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.row .k { font: 11px var(--mono); color: var(--muted); }
+#detail { top: calc(16px + env(safe-area-inset-top, 0px)); right: max(16px, env(safe-area-inset-right, 0px)); width: 320px; padding: 18px; display: flex; flex-direction: column; gap: 10px; box-sizing: border-box; }
+#detail h2 { font: 600 18px/1.3 var(--display); margin: 0; text-wrap: balance; padding-right: 20px; }
+#detail p { margin: 0; font-size: 13.5px; line-height: 1.55; }
+.meta { display: flex; gap: 8px; flex-wrap: wrap; font-size: 12px; color: var(--muted); }
+.pill { border: 1px solid var(--line); border-radius: 999px; padding: 2px 9px; }
+.pill.live { border-color: var(--good); color: var(--good); }
+.cmd { display: flex; gap: 8px; align-items: center; }
+.cmd code { flex: 1; min-width: 0; font: 12.5px var(--mono); background: var(--field); border: 1px solid var(--line); padding: 7px 9px; border-radius: 8px; overflow-x: auto; white-space: nowrap; user-select: all; }
+button.btn { font: 600 12.5px var(--body); color: #fff; background: var(--gradient); border: 0; border-radius: 8px; padding: 8px 12px; cursor: pointer; white-space: nowrap; }
+.close { position: absolute; top: 10px; right: 10px; background: none; border: 0; color: var(--muted); font-size: 20px; cursor: pointer; line-height: 1; padding: 4px 8px; }
+.links { display: flex; flex-direction: column; gap: 2px; max-height: 220px; overflow-y: auto; }
+#detail a { color: var(--focus); font-size: 13px; }
+#hint { position: fixed; bottom: calc(14px + env(safe-area-inset-bottom, 0px)); left: 50%; transform: translateX(-50%); font-size: 12px; color: var(--muted); pointer-events: none; white-space: nowrap; }
+#fallback { position: fixed; inset: 0; display: grid; place-items: center; color: var(--muted); font-size: 14px; padding: 0 24px; text-align: center; }
+@media (max-width: 760px) {
+  #find { width: auto; right: max(16px, env(safe-area-inset-right, 0px)); max-height: 46%; }
+  #detail { top: auto; bottom: calc(12px + env(safe-area-inset-bottom, 0px)); left: max(16px, env(safe-area-inset-left, 0px)); width: auto; max-height: 48%; overflow-y: auto; }
+  #hint { display: none; }
+}
+</style>
+
+<div id="graph"></div>
+<div id="fallback">Loading…</div>
+
+<aside id="find" class="panel" aria-label="Find work">
+  <div class="brand">__LOGO__<div><h1><span>__HEADING__</span></h1><p class="sub">__SUBTITLE__</p></div></div>
+  <div class="stats" id="stats"></div>
+  <input id="q" type="search" placeholder="Find a skill, session or routine…" autocomplete="off" aria-label="Search">
+  <div class="types" id="types"></div>
+  <p class="label" id="listLabel">Areas of work</p>
+  <div id="list" role="list"></div>
+</aside>
+
+<section id="detail" class="panel" hidden aria-live="polite"></section>
+<div id="hint">Drag to spin · scroll to zoom · click a dot to open it</div>
+
+<script src="https://cdn.jsdelivr.net/npm/3d-force-graph@1.73.4/dist/3d-force-graph.min.js"></script>
+<script>
+const DATA = /*DATA*/null;
+const css = getComputedStyle(document.documentElement);
+const tok = n => css.getPropertyValue(n).trim();
+const AREAS = DATA.areas, areaById = Object.fromEntries(AREAS.map(a => [a.id, a]));
+const TYPES = { skill: { label: "Skills", size: 2.2 }, session: { label: "Sessions", size: 3.4 }, routine: { label: "Routines", size: 4.2 } };
+const shown = { skill: true, session: true, routine: true };
+
+const nodes = [{ id: "core", type: "core", name: DATA.center, color: tok("--core") }];
+const links = [];
+AREAS.forEach(a => { nodes.push({ id: "area:" + a.id, type: "area", area: a.id, name: a.name, desc: a.desc, color: a.color }); links.push({ source: "core", target: "area:" + a.id, kind: "spine" }); });
+DATA.items.forEach(it => { nodes.push({ ...it, color: areaById[it.area].color }); links.push({ source: "area:" + it.area, target: it.id, active: it.active }); if (it.uses) links.push({ source: it.id, target: it.uses, kind: "uses", active: it.active }); });
+const byId = Object.fromEntries(nodes.map(n => [n.id, n]));
+DATA.chains.forEach(([a, b]) => { if (byId[a] && byId[b]) links.push({ source: a, target: b, kind: "chain" }); });
+
+let selected = null, query = "";
+const matches = n => { if (!query) return true; const t = (n.name + " " + (n.desc || "") + " " + (areaById[n.area]?.name || "")).toLowerCase(); return query.split(/\s+/).every(w => t.includes(w)); };
+const visible = n => n.type === "core" || n.type === "area" || shown[n.type];
+const lit = n => !query || n.type === "core" || matches(n);
+const nodeColor = n => !lit(n) ? tok("--dim") : (n.paused ? tok("--muted") : n.color);
+const endOf = x => typeof x === "object" ? x : byId[x];
+function esc(s) { return String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c])); }
+const typeLabel = n => n.type === "area" ? "Area" : n.type === "core" ? "Center" : TYPES[n.type].label.replace(/s$/, "");
+
+const el = document.getElementById("graph");
+let Graph = null;
+try {
+  Graph = ForceGraph3D({ controlType: "orbit" })(el)
+    .backgroundColor(tok("--bg"))
+    .showNavInfo(false)
+    .graphData({ nodes, links })
+    .nodeVisibility(visible)
+    .linkVisibility(l => visible(endOf(l.source)) && visible(endOf(l.target)))
+    .nodeVal(n => n.type === "core" ? 14 : n.type === "area" ? 9 : TYPES[n.type].size * (n.running ? 1.8 : 1))
+    .nodeColor(nodeColor)
+    .nodeOpacity(0.92)
+    .nodeResolution(14)
+    .nodeLabel(n => `<div style="font:500 12.5px sans-serif;background:${tok("--panel")};padding:6px 9px;border-radius:7px;border:1px solid ${tok("--line")};color:${tok("--fg")}">${esc(n.name)}<br><span style="opacity:.7;font-size:11px">${typeLabel(n)}${n.area && n.type !== "area" ? " · " + esc(areaById[n.area].name) : ""}</span></div>`)
+    .linkColor(l => l.kind === "spine" ? tok("--spine") : l.kind === "chain" ? tok("--chain") : tok("--link"))
+    .linkWidth(l => l.kind === "chain" ? 0.6 : 0)
+    .linkDirectionalParticles(l => l.active ? 3 : 0)
+    .linkDirectionalParticleWidth(1.6)
+    .linkDirectionalParticleSpeed(0.006)
+    .linkDirectionalParticleColor(() => tok("--spark"))
+    .onNodeClick(n => select(n))
+    .onBackgroundClick(() => select(null));
+  Graph.d3Force("charge").strength(-38);
+  Graph.d3Force("link").distance(l => l.kind === "spine" ? 70 : l.kind === "chain" ? 14 : 26);
+  const D = 680; Graph.cameraPosition({ z: D });
+  let angle = 0, spinning = !matchMedia("(prefers-reduced-motion: reduce)").matches;
+  el.addEventListener("pointerdown", () => { spinning = false; });
+  (function spin() { if (spinning && !selected) { angle += 0.0012; Graph.cameraPosition({ x: D * Math.sin(angle), z: D * Math.cos(angle) }); } requestAnimationFrame(spin); })();
+  document.getElementById("fallback").remove();
+  addEventListener("resize", () => Graph.width(innerWidth).height(innerHeight));
+} catch (e) {
+  document.getElementById("fallback").textContent = "The 3D view couldn't start in this browser. Use the list on the left to find anything.";
+}
+
+function focus(n) {
+  if (!Graph || n.x === undefined) return;
+  const d = n.type === "area" ? 150 : 70, r = 1 + d / Math.hypot(n.x || 1, n.y || 1, n.z || 1);
+  Graph.cameraPosition({ x: n.x * r, y: n.y * r, z: n.z * r }, n, 1100);
+}
+const children = area => nodes.filter(n => n.area === area && n.type !== "area" && visible(n));
+
+function row(n) {
+  const b = document.createElement("button");
+  b.className = "row"; b.setAttribute("role", "listitem");
+  const k = n.type === "area" ? children(n.area).length : n.type === "skill" ? "/" : n.type === "routine" ? (n.paused ? "paused" : "auto") : (n.last || "").slice(5);
+  b.innerHTML = `<span class="dot" style="background:${n.paused ? tok("--muted") : n.color}"></span><span class="n">${esc(n.name)}</span><span class="k">${esc(k)}</span>`;
+  b.onclick = () => select(n);
+  return b;
+}
+
+function renderList() {
+  const list = document.getElementById("list"), lbl = document.getElementById("listLabel");
+  list.innerHTML = "";
+  if (query) {
+    const hits = nodes.filter(n => n.type !== "core" && visible(n) && matches(n));
+    lbl.textContent = hits.length ? `${hits.length} match${hits.length === 1 ? "" : "es"}` : "No matches. Try another word.";
+    hits.slice(0, 60).forEach(n => list.appendChild(row(n)));
+  } else {
+    lbl.textContent = "Areas of work";
+    nodes.filter(n => n.type === "area").forEach(n => list.appendChild(row(n)));
+  }
+  if (Graph) Graph.nodeColor(nodeColor);
+}
+
+function copy(text, btn) {
+  const done = () => { const o = btn.textContent; btn.textContent = "Copied"; setTimeout(() => btn.textContent = o, 1400); };
+  const fallback = () => { const c = btn.parentElement.querySelector("code"); const r = document.createRange(); r.selectNodeContents(c); const s = getSelection(); s.removeAllRanges(); s.addRange(r); btn.textContent = "Press Ctrl/⌘ C"; };
+  try { navigator.clipboard.writeText(text).then(done, fallback); } catch { fallback(); }
+}
+
+function select(n) {
+  selected = n;
+  const d = document.getElementById("detail");
+  if (!n || n.type === "core") { d.hidden = true; return; }
+  focus(n);
+  const a = areaById[n.area];
+  let h = `<button class="close" aria-label="Close" onclick="select(null)">×</button><div class="meta"><span class="pill" style="border-color:${a.color};color:${a.color}">${esc(a.name)}</span><span class="pill">${typeLabel(n)}</span>`;
+  if (n.running) h += `<span class="pill live">Running now</span>`;
+  if (n.pinned) h += `<span class="pill">Pinned</span>`;
+  if (n.type === "routine") h += `<span class="pill ${n.paused ? "" : "live"}">${n.paused ? "Paused" : "On"}</span>`;
+  h += `</div><h2>${esc(n.name)}</h2>`;
+  if (n.type === "area") h += `<p>${esc(n.desc || "")}</p><p class="label">What lives here</p><div class="links" id="kids"></div>`;
+  if (n.type === "skill") h += `<p>${esc(n.desc || "No description yet.")}</p><p class="label">Run it in Claude</p><div class="cmd"><code>/${esc(n.name)}</code><button class="btn" data-copy="/${esc(n.name)}">Copy</button></div>`;
+  if (n.type === "session") {
+    h += `<p>Last active ${esc(n.last)}${n.folder ? " in " + esc(n.folder.split("/").slice(-2).join("/")) : ""}.</p><p class="label">Pick up where you left off</p><div class="cmd"><code>${esc(n.open)}</code><button class="btn" data-copy="${esc(n.open)}">Copy</button></div>`;
+    if (n.open.startsWith("claude://")) h += `<a href="${esc(n.open)}">Open in the Claude app</a>`;
+  }
+  if (n.type === "routine") h += `<p>${esc(n.desc || "")}</p><p>${esc(n.when || "")}</p>${n.uses ? `<p class="label">Uses</p><div class="links" id="kids"></div>` : ""}`;
+  d.innerHTML = h; d.hidden = false;
+  d.querySelectorAll("[data-copy]").forEach(b => b.onclick = () => copy(b.dataset.copy, b));
+  const kids = d.querySelector("#kids");
+  if (kids) (n.type === "area" ? children(n.area) : [byId[n.uses]].filter(Boolean)).forEach(k => kids.appendChild(row(k)));
+}
+
+const types = document.getElementById("types");
+Object.keys(TYPES).forEach(t => {
+  const b = document.createElement("button");
+  b.className = "chip"; b.setAttribute("aria-pressed", "true");
+  b.innerHTML = `<span class="dot" style="background:${tok("--" + t)}"></span>${TYPES[t].label}`;
+  b.onclick = () => { shown[t] = !shown[t]; b.setAttribute("aria-pressed", String(shown[t])); if (Graph) Graph.nodeVisibility(visible).linkVisibility(Graph.linkVisibility()); renderList(); };
+  types.appendChild(b);
+});
+const cnt = t => nodes.filter(n => n.type === t).length;
+document.getElementById("stats").innerHTML = `<span><b>${cnt("skill")}</b> skills</span><span><b>${cnt("session")}</b> sessions</span><span><b>${nodes.filter(n => n.type === "routine" && !n.paused).length}</b> routines on</span><span>as of ${esc(DATA.asOf)}</span>`;
+let timer; document.getElementById("q").addEventListener("input", e => { clearTimeout(timer); timer = setTimeout(() => { query = e.target.value.trim().toLowerCase(); renderList(); }, 120); });
+renderList();
+</script>
