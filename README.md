@@ -6,6 +6,8 @@ Say **"build my AI brain"** and Claude draws everything it does for you as a 3D 
 
 **[⬇️ Download ai-brain-map.zip](https://github.com/shannonmcgivney/ai-brain-map/releases/latest/download/ai-brain-map.zip)**
 
+Use this link, not GitHub's green Code button, which zips the whole repo instead of just the skill.
+
 Once you've built a few skills and run a few dozen sessions, you lose track of them. You forget what you named the skill that writes proposals, and last Tuesday's session is buried in a list. This skill gathers all of it into one page you can open every day. Search a word and everything else dims. Click a dot to see what it does, then copy the `/command` to run the skill or the link to reopen the session. Live work shows as moving sparks.
 
 ## What it does
